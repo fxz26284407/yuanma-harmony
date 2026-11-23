@@ -149,6 +149,7 @@ export class MobileSession extends UiState {
 
   constructor() {
     super();
+    this.rpc.onGatewayUpdate = (version: string) => { this.gatewayUpdateVersion = version; };
     this.rpc.onClosed = () => { this.connectionLost(); };
     this.rpc.onAuthenticationRequired = () => { this.connectionLost(); };
   }
@@ -254,7 +255,7 @@ export class MobileSession extends UiState {
       let info: GatewayInfo;
       try { info = await this.rpc.request<GatewayInfo>('GET', '/v1/gateway-info'); }
       catch (error) { if (error instanceof RemoteError && (error.code === 'NOT_FOUND' || error.code === 'AUTH_REQUIRED')) { requireGatewayVersion(); } throw error as Error; }
-      this.checkGeneration(generation); this.gatewayVersion = requireGatewayVersion(info.gatewayVersion);
+      this.checkGeneration(generation); const npmVersion = requireGatewayVersion(info.gatewayVersion); this.gatewayVersion = info.gatewayDisplayVersion ? info.gatewayDisplayVersion + '（npm ' + npmVersion + '）' : npmVersion;
     } finally { new Uint8Array(key.privateKey).fill(0); }
     this.checkGeneration(generation); this.mac = mac; this.encrypted = true; this.fingerprint = mac.gatewayId; this.status = '安全会话已建立';
     this.projectCreationPath = (await this.identity.get('projectCreationPath.' + mac.gatewayId)) || '~/workspace'; this.checkGeneration(generation);
@@ -344,6 +345,7 @@ export class MobileSession extends UiState {
     this.projects = await this.rpc.request<ProjectItem[]>('GET', '/v1/projects', undefined, `Bearer ${this.token}`); this.checkGeneration(generation);
     this.authenticated = true;
     const status = await this.rpc.request<BackendStatus>('GET', '/v1/status', undefined, `Bearer ${this.token}`); this.checkGeneration(generation);
+    this.gatewayUpdateVersion = status.gatewayUpdateVersion || '';
     const kind: string = status.backendKind || 'codex';
     if (kind !== this.selectedAgent) { const error = new Error('当前电脑网关尚未提供 ' + this.agentName + '，请更新电脑网关后重连，无需重新扫码'); error.name = 'BackendMismatchError'; throw error; }
     this.backendKind = kind;
@@ -359,7 +361,7 @@ export class MobileSession extends UiState {
   }
   private uploadLimit(value: number | undefined, maximum: number, fallback: number): number { return value !== undefined && Number.isSafeInteger(value) && value > 0 ? Math.min(value, maximum) : fallback; }
   private checkGeneration(generation: number): void { if (generation !== this.generation) { const error = new Error('已取消旧连接操作'); error.name = 'LinkError'; throw error; } }
-  private clearConnection(): void { this.assistantTextScope = ''; this.assistantTexts.clear(); this.assistantTextLoading.clear(); this.activityTitle = ''; this.runtime = {}; this.commandFeedback = ''; this.models = []; this.backendKind = ''; this.uploadLimits = { fileBytes: 8388608, imageBytes: 8388608, messageBytes: 8388608, maxAttachments: 4, chunkBytes: 131072 }; this.capabilities = { modelSettings: false, permissions: false, suggestions: false, steer: false, images: false, extensions: false, changes: false }; this.encrypted = false; this.authenticated = false; this.token = ''; this.approvals = []; this.extensionGeneration++; this.extensionItems = []; this.extensionTotal = 0; this.extensionLoading = false; this.extensionSyncStatus = ''; }
+  private clearConnection(): void { this.gatewayUpdateVersion = ''; this.assistantTextScope = ''; this.assistantTexts.clear(); this.assistantTextLoading.clear(); this.activityTitle = ''; this.runtime = {}; this.commandFeedback = ''; this.models = []; this.backendKind = ''; this.uploadLimits = { fileBytes: 8388608, imageBytes: 8388608, messageBytes: 8388608, maxAttachments: 4, chunkBytes: 131072 }; this.capabilities = { modelSettings: false, permissions: false, suggestions: false, steer: false, images: false, extensions: false, changes: false }; this.encrypted = false; this.authenticated = false; this.token = ''; this.approvals = []; this.extensionGeneration++; this.extensionItems = []; this.extensionTotal = 0; this.extensionLoading = false; this.extensionSyncStatus = ''; }
   private connectionLost(reason: string = 'transport'): void {
     console.info('CM_CONNECTION reset reason=' + reason);
     this.generation++; this.rpc.close(); this.clearConnection();

@@ -81,7 +81,7 @@ export interface ModelSettings { model: string; effort: string; serviceTier?: st
 export interface ModelSettingsBody { projectId: string; threadId: string; model: string; effort: string; serviceTier?: string | null; }
 export interface CreateThreadBody { workspaceId?: string; clientRequestId?: string; approvalMode?: string; confirmFullAccess?: boolean; projectId: string; model?: string; effort?: string; serviceTier?: string | null; }
 export interface UploadLimits { fileBytes: number; imageBytes: number; messageBytes: number; maxAttachments: number; chunkBytes: number; }
-export interface BackendStatus { uploadLimits?: UploadLimits; backendReady: boolean; backendKind?: string; availableBackends?: string[]; capabilities?: BackendCapabilities; }
+export interface BackendStatus { gatewayUpdateVersion?: string; uploadLimits?: UploadLimits; backendReady: boolean; backendKind?: string; availableBackends?: string[]; capabilities?: BackendCapabilities; }
 
 
 export interface DisplaySettings { reduceTransparency: boolean; reduceMotion: boolean; appearance?: string; showReasoning?: boolean; }

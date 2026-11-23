@@ -130,7 +130,7 @@ export struct WorkspaceView {
   private navigateFromSidebar(page: string): void { if (!this.wideScreen) { this.setSidebar(false); } this.changePage(page); }
   private changePage(page: string): void {
     if (page !== 'connect') { this.showComputerSwitch = false; this.pendingPairMaterial = ''; }
-    if (page === 'gateway-guide') { this.gatewayGuideReturn = this.page; }
+    if (page === 'gateway-guide' || page === 'gateway-update') { this.gatewayGuideReturn = this.page; }
     if (page === 'new-conversation') { this.workTab = 0; this.showProjects = true; return; }
     this.getUIContext().animateTo({ duration: this.client.reduceMotion ? 0 : 160, curve: Curve.EaseOut }, () => { this.page = page; });
   }
@@ -174,7 +174,7 @@ export struct WorkspaceView {
     } catch (error) { this.errorText = this.safeError(error as Error); }
   }
 
-  private showsBackButton(): boolean { return ['settings', 'connect', 'message', 'image', 'diff', 'gateway-guide'].includes(this.page); }
+  private showsBackButton(): boolean { return ['settings', 'connect', 'message', 'image', 'diff', 'gateway-guide', 'gateway-update'].includes(this.page); }
 
   @Builder
   private Header() {
@@ -184,9 +184,9 @@ export struct WorkspaceView {
         else { Image(this.sidebarOpen ? $r('app.media.navigation_sidebar') : $r('app.media.navigation_sidebar_closed')).width(24).height(24).objectFit(ImageFit.Contain).colorFilter(AppTheme.secondary) }
       }
         .id(this.showsBackButton() ? 'back-button' : 'navigation-toggle').width(44).height(44).backgroundColor(Color.Transparent).accessibilityText(this.showsBackButton() ? (this.page === 'gateway-guide' ? '返回上一页' : '返回会话') : this.sidebarOpen ? '收起侧栏' : '展开侧栏')
-        .onClick(() => { if (this.showsBackButton()) { this.changePage(this.page === 'gateway-guide' ? this.gatewayGuideReturn : 'chat'); } else { this.sidebarChoice = !this.sidebarOpen; this.setSidebar(this.sidebarChoice); if (this.sidebarOpen) { this.client.refreshNavigation().catch((e: Error) => { this.errorText = this.safeError(e); }); } } })
+        .onClick(() => { if (this.showsBackButton()) { this.changePage((this.page === 'gateway-guide' || this.page === 'gateway-update') ? this.gatewayGuideReturn : 'chat'); } else { this.sidebarChoice = !this.sidebarOpen; this.setSidebar(this.sidebarChoice); if (this.sidebarOpen) { this.client.refreshNavigation().catch((e: Error) => { this.errorText = this.safeError(e); }); } } })
       Column({ space: 3 }) {
-        Row({ space: 6 }) { Text(this.page === 'gateway-guide' ? '网关搭建说明' : this.page === 'settings' ? '设置' : this.page === 'connect' ? '连接电脑' : this.page === 'diff' ? '代码变更' : this.page === 'image' ? (this.client.imageLabel || '图片') : this.page === 'message' ? '完整内容' : this.page === 'chat' ? (this.client.activeContainerName || (this.client.canCreateThread ? '新任务' : '选择会话')) : '远码').fontSize(17).fontWeight(FontWeight.Medium).fontColor(AppTheme.text).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }); if (this.page === 'chat' && this.client.authenticated) { SymbolGlyph($r('sys.symbol.chevron_down')).fontSize(10).fontColor([AppTheme.secondary]) } }
+        Row({ space: 6 }) { Text(this.page === 'gateway-update' ? '更新电脑网关' : this.page === 'gateway-guide' ? '网关搭建说明' : this.page === 'settings' ? '设置' : this.page === 'connect' ? '连接电脑' : this.page === 'diff' ? '代码变更' : this.page === 'image' ? (this.client.imageLabel || '图片') : this.page === 'message' ? '完整内容' : this.page === 'chat' ? (this.client.activeContainerName || (this.client.canCreateThread ? '新任务' : '选择会话')) : '远码').fontSize(17).fontWeight(FontWeight.Medium).fontColor(AppTheme.text).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }); if (this.page === 'chat' && this.client.authenticated) { SymbolGlyph($r('sys.symbol.chevron_down')).fontSize(10).fontColor([AppTheme.secondary]) } }
 
         if (this.page === 'chat' || this.page === 'projects' || this.page === 'threads') { Text(this.client.selectedThreadName || (this.client.authenticated ? '已连接电脑' : this.client.status)).fontSize(11).fontColor(AppTheme.secondary).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }) }
       }.layoutWeight(1).alignItems(HorizontalAlign.Center).constraintSize({ minHeight: 44 }).id('project-selector').accessibilityText('选择' + this.client.containerName + '或最近会话').onClick(() => { if (this.page === 'chat' && this.client.authenticated) { this.showProjects = true; this.client.refreshNavigation().catch((e: Error) => { this.errorText = this.safeError(e); }); } })
@@ -518,8 +518,14 @@ export struct WorkspaceView {
   private MainContent() {
     Column({ space: 10 }) {
       this.Header()
+      if (this.client.authenticated && this.client.gatewayUpdateVersion && this.page !== 'gateway-update' && this.page !== 'gateway-guide') {
+        Button('网关 ' + this.client.gatewayUpdateVersion + ' 可更新 · 查看更新方法')
+          .width('100%').fontColor(AppTheme.accent).backgroundColor(AppTheme.subtle)
+          .onClick(() => { this.changePage('gateway-update'); })
+      }
       if (this.errorText.length > 0 || this.syncErrorText.length > 0) { Row({ space: 8 }) { Text(this.errorText || this.syncErrorText).fontSize(13).fontColor(AppTheme.error).lineHeight(21).layoutWeight(1); Button() { SymbolGlyph($r('sys.symbol.xmark')).fontSize(14).fontColor([AppTheme.error]) }.width(44).height(44).backgroundColor(Color.Transparent).accessibilityText('关闭错误提示').onClick(() => { this.errorText = ''; this.syncErrorText = ''; }) }.id('error-banner').padding({ left: 14, right: 4 }).width('100%').backgroundColor(AppTheme.errorSurface).borderRadius(14) }
       if (this.page === 'connect') { this.Connect() }
+      else if (this.page === 'gateway-update') { GatewayGuide({ updateOnly: true }) }
       else if (this.page === 'gateway-guide') { GatewayGuide() }
       else if (this.page === 'projects') { this.Projects() }
       else if (this.page === 'threads') { this.Threads() }

@@ -1,7 +1,7 @@
 // App 发布时维护最低兼容版本，用户无需自行调整。
 export const MIN_GATEWAY_VERSION: string = '0.1.9';
 export const GATEWAY_UPDATE_COMMAND: string = 'npm install -g @fxz26284407/yuanma-gateway@latest --registry=https://registry.npmmirror.com';
-export interface GatewayInfo { gatewayVersion?: string; }
+export interface GatewayInfo { gatewayDisplayVersion?: string; gatewayVersion?: string; }
 
 export function requireGatewayVersion(version?: string): string {
   const error = new Error('无法确认 Gateway 版本，最低要求 ' + MIN_GATEWAY_VERSION + '。请在电脑更新后重新生成二维码：\n' + GATEWAY_UPDATE_COMMAND + '\nyuanma-gateway restart\nyuanma-gateway pair');

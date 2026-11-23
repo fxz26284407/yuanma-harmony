@@ -44,6 +44,7 @@ export abstract class UiState {
     const section = this.navigation?.sections.find((s: NavigationSection) => (s.threads || []).some((t: NavigationThread) => t.id === this.selectedThreadId) || (s.id === current?.sectionId && s.projects.length === 0));
     return section?.name || this.projects.find((p: ProjectItem) => p.id === this.selectedProjectId)?.name || '';
   }
+  gatewayUpdateVersion: string = '';
   gatewayVersion: string = '';
   readonly minimumGatewayVersion: string = MIN_GATEWAY_VERSION;
   backendKind: string = '';

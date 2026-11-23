@@ -7,7 +7,8 @@ import { encode, decode, utf8, stringOf, hex } from '../security/Bytes';
 import { TransportIdentity } from '../security/Identity';
 
 interface LinkReply { type: string; }
-interface WireRequest { requestId: string; method: string; path: string; backend: string; body?: Object; authorization?: string; }
+interface GatewayUpdateEvent { type?: string; version?: string; }
+interface WireRequest { gatewayUpdateEvents?: boolean; requestId: string; method: string; path: string; backend: string; body?: Object; authorization?: string; }
 interface WireError { code: string; message: string; }
 interface WireResponse<T> { requestId: string; data?: T; error?: WireError; }
 export function linkError(message: string): Error { const error = new Error(message); error.name = 'LinkError'; return error; }
@@ -57,6 +58,7 @@ export class SecureRpc {
   backend: string = 'codex';
   binding: string = '';
   encrypted: boolean = false;
+  onGatewayUpdate?: (version: string) => void;
   onClosed?: (error: Error) => void;
   onAuthenticationRequired?: () => void;
 
@@ -108,6 +110,12 @@ export class SecureRpc {
       const value = native.decrypt(this.handle, data);
       if (value === undefined) { return; }
       const result = stringOf(value); new Uint8Array(value).fill(0);
+      if (result.startsWith('{"type":')) {
+        const event = JSON.parse(result) as GatewayUpdateEvent;
+        if (event.type === 'gateway.update' && typeof event.version === 'string') {
+          this.onGatewayUpdate?.(event.version); return;
+        }
+      }
       const done = this.responseResolve;
       this.responseResolve = undefined; this.responseReject = undefined; clearTimeout(this.timer);
       if (done !== undefined) { done(result); }
@@ -131,7 +139,7 @@ export class SecureRpc {
     if (!this.encrypted || this.responseResolve !== undefined) { throw new Error('安全会话不可用或上一请求未完成'); }
     const epoch: number = this.epoch;
     const requestId: string = encode(cryptoFramework.createRandom().generateRandomSync(16).data.slice().buffer as ArrayBuffer);
-    const request: WireRequest = { requestId: requestId, method: method, path: path, backend: backend, body: body, authorization: authorization };
+    const request: WireRequest = { gatewayUpdateEvents: path === '/v1/status' ? true : undefined, requestId: requestId, method: method, path: path, backend: backend, body: body, authorization: authorization };
     const promise = new Promise<string>((resolve, reject) => {
       this.responseResolve = resolve; this.responseReject = reject;
       this.timer = setTimeout(() => { this.fail(linkError('网络响应超时，已提交消息会核对状态'), epoch); }, 10000);

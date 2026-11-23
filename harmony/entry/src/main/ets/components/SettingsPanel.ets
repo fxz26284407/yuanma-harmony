@@ -107,6 +107,10 @@ export struct SettingsPanel {
           Column() { this.InfoRow({ icon: $r('sys.symbol.doc_text'), title: '网关搭建说明', value: '', action: () => { this.onNavigate('gateway-guide'); } }); Divider().color(AppTheme.subtle).margin({ left: 16, right: 16 }); this.InfoRow({ icon: $r('sys.symbol.lock'), title: '设备与隐私', value: '', action: () => { this.info = '设备签名使用 HUKS；配对身份由电脑固定公钥验证。草稿仅保存在本机；秘密回答不写入草稿。'; } }); this.InfoRow({ icon: $r('sys.symbol.doc_text'), title: '版本信息', value: '开发构建', action: () => { this.info = '远码 · HarmonyOS 原生客户端'; } }) }.width('100%').backgroundColor(AppTheme.subtle).border({ width: 0.6, color: AppTheme.border }).borderRadius(18)
         }.width('100%')
         Button() { Row({ space: 12 }) { SymbolGlyph($r('sys.symbol.power')).fontSize(20).fontColor([AppTheme.error]); Text('断开连接').fontSize(14).fontColor(AppTheme.error).layoutWeight(1) }.padding(16).width('100%') }.type(ButtonType.Normal).height(54).width('100%').backgroundColor(AppTheme.subtle).borderRadius(18).onClick(() => { this.client.pauseConnection(); this.onNavigate('connect'); })
+        Column({ space: 4 }) {
+          Text('APP 备案号：鲁ICP备20007862号-2A').fontSize(13).fontColor(AppTheme.secondary)
+          Hyperlink('https://beian.miit.gov.cn/', '前往工信部查询备案信息').color(AppTheme.accent)
+        }.width('100%')
       }.padding({ top: 20, bottom: 24 }).width('100%').alignItems(HorizontalAlign.Start)
     }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Off)
       .bindSheet(this.info.length > 0, this.Details, { height: SheetSize.FIT_CONTENT, dragBar: true, showClose: false, backgroundColor: AppTheme.fallbackColor(this.client.reduceTransparency), systemMaterial: AppTheme.material(this.client.reduceTransparency), blurStyle: AppTheme.fallbackBlur(this.client.reduceTransparency), onDisappear: () => { this.info = ''; this.infoTitle = ''; } })
