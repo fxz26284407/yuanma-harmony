@@ -1,3 +1,4 @@
+import { ChecklistStep, TaskChecklist } from '../model/UiTypes';
 import { GatewayGuide } from './GatewayGuide';
 import { RuntimeControls } from './RuntimeControls';
 import { MarkdownBody } from './MarkdownBody';
@@ -404,6 +405,41 @@ export struct WorkspaceView {
     }.layoutWeight(1).width('100%')
   }
 
+  private checklistDone(status: string): boolean { return status === 'done' || status === 'completed'; }
+
+  @Builder
+  private Checklist(list: TaskChecklist) {
+    Column({ space: 7 }) {
+      Column({ space: 2 }) {
+        ForEach(list.steps, (step: ChecklistStep) => {
+          Row({ space: 10 }) {
+            Stack() {
+              if (this.checklistDone(step.status)) {
+                SymbolGlyph($r('sys.symbol.checkmark_circle')).fontSize(16).fontColor([AppTheme.secondary])
+              } else if (step.status === 'in_progress' && !this.client.reduceMotion) {
+                LoadingProgress().width(16).height(16).color(AppTheme.accent)
+              } else {
+                Circle().width(12).height(12).fill(Color.Transparent).stroke(step.status === 'in_progress' ? AppTheme.accent : AppTheme.secondary).strokeWidth(1)
+                if (step.status === 'in_progress') { Circle().width(6).height(6).fill(AppTheme.accent) }
+              }
+            }.width(20).height(20)
+            Text(step.title).fontSize(14).lineHeight(21).fontWeight(step.status === 'in_progress' ? FontWeight.Medium : FontWeight.Regular)
+              .fontColor(this.checklistDone(step.status) ? AppTheme.secondary : AppTheme.text).layoutWeight(1)
+          }.padding({ left: 8, right: 8, top: 6, bottom: 6 }).width('100%').borderRadius(9)
+            .backgroundColor(step.status === 'in_progress' ? AppTheme.subtle : Color.Transparent)
+            .accessibilityGroup(true).accessibilityText((this.checklistDone(step.status) ? '已完成，' : step.status === 'in_progress' ? '进行中，' : '待处理，') + step.title)
+        })
+      }.padding(6).width('100%').borderRadius(14).backgroundColor(AppTheme.contentSurface)
+      if (list.focus) {
+        Row({ space: 8 }) {
+          Text(list.focus).fontSize(12).lineHeight(17).fontColor(AppTheme.secondary).layoutWeight(1)
+          if (list.elapsedSeconds !== undefined) {
+            Text(Math.floor(list.elapsedSeconds / 60) + '分' + list.elapsedSeconds % 60 + '秒').fontSize(11).fontColor(AppTheme.secondary)
+          }
+        }.padding({ left: 6, right: 6 }).width('100%')
+      }
+    }.width('100%')
+  }
   @Builder
   private Chat() {
     Column({ space: 12 }) {
@@ -415,6 +451,9 @@ export struct WorkspaceView {
           if (this.client.messages.length === 0) { Column({ space: 12 }) { Text(this.client.projects.some((p: ProjectItem) => p.id === this.client.selectedProjectId && p.capability === 'read') ? '查看' + this.client.containerName + '会话' : this.client.requiresWorkspaceThread ? '选择工作区新建会话' : this.client.canCreateThread ? '开始一项任务' : '选择已有会话').fontSize(28).fontWeight(FontWeight.Medium).fontColor(AppTheme.text); Text(this.client.projects.some((p: ProjectItem) => p.id === this.client.selectedProjectId && p.capability === 'read') ? '此' + this.client.containerName + '只读，可从侧栏选择已有会话。' : this.client.requiresWorkspaceThread ? '点击侧栏“新对话”，或工作区右侧的＋新建会话。' : this.client.canCreateThread ? '描述目标、提供上下文，' + this.client.agentName + ' 会在电脑上执行。' : '从侧栏选择 ' + this.client.agentName + ' 的' + this.client.containerName + '和会话，继续工作。').fontSize(14).lineHeight(25).fontColor(AppTheme.secondary) }.padding({ top: 56, bottom: 36 }).width('100%').alignItems(HorizontalAlign.Start) }
           if (this.client.historyCursor.length > 0) { Button('加载较早消息').id('older-messages').height(44).width('100%').fontColor(AppTheme.secondary).backgroundColor(Color.Transparent).enabled(!this.client.busy).onClick(() => { this.client.loadOlder().catch((e: Error) => { this.errorText = this.safeError(e); }); }) }
           TranscriptView({ client: this.client, onViewImage: (ref: ImageReference) => { this.changePage('image'); this.client.readImage(ref).catch((e: Error) => { this.errorText = this.safeError(e); }); }, messages: this.client.messages, reduceMotion: this.client.reduceMotion, threadId: this.client.selectedThreadId, onChanges: (turnId: string) => { this.openChanges(turnId); }, onChatChanged: () => { this.followLatest = true; this.scrollLatest(); }, onRead: (message: MessageView) => { this.client.readMessage(message).then(() => { this.changePage('message'); }).catch((e: Error) => { this.errorText = this.safeError(e); }); } })
+          if (this.client.authenticated && this.client.selectedThreadId && this.client.runtime.checklist) {
+            this.Checklist(this.client.runtime.checklist!)
+          }
           if (this.client.authenticated && this.client.selectedThreadId && this.client.activityTitle && !this.hasActiveExecution()) { ExecutionLabel({ label: this.client.activityTitle, running: true, reduceMotion: this.client.reduceMotion }).id('activity-title').width('100%').padding({ top: 4, bottom: 8 }) }
           if (this.client.changes && (this.client.changes.files.length > 0 || this.client.changes.partial)) { ChangesCard({ review: this.client.changes, compact: !!this.client.currentTurnId, onOpen: () => { this.openChanges(this.client.changes!.turnId); } }) }
           ForEach(this.client.queueMessages, (message: SnapshotMessage, index: number) => {

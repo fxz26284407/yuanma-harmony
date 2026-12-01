@@ -830,6 +830,11 @@ export class MobileSession extends UiState {
   async loadModelSettings(): Promise<void> {
     const generation: number = this.generation;
     const thread: string = this.selectedThreadId; const project: string = this.selectedProjectId; if (!this.capabilities.modelSettings || !thread || !this.authenticated) { return; }
+    if (this.selectedAgent === 'antigravity') {
+      const catalog = await this.rpc.request<ModelItem[]>('GET', '/v1/models', undefined, this.authorization());
+      if (generation !== this.generation || this.selectedThreadId !== thread || this.selectedProjectId !== project) { return; }
+      this.models = catalog;
+    }
     const value = await this.rpc.request<ModelSettings>('GET', '/v1/threads/' + thread + '/model?projectId=' + encodeURIComponent(project), undefined, this.authorization());
     if (generation === this.generation && this.selectedThreadId === thread && this.selectedProjectId === project) { this.selectedModel = value.model; this.selectedEffort = value.effort; this.selectedServiceTier = value.serviceTier || ''; this.modelDetail = (this.models.find((m: ModelItem) => m.model === value.model)?.name || value.model) + ' · ' + (value.effort || '默认'); }
   }

@@ -18,7 +18,9 @@ export interface ThreadPage { data: ThreadItem[]; nextCursor?: string; }
 export interface AgentGoal { objective: string; status: string; version: string; tokensUsed?: number; tokenBudget?: number; automatic?: boolean; }
 export interface AgentPlan { active: boolean; pending: boolean; workflow?: boolean; }
 export interface ContextUsage { used: number; limit: number; estimated: boolean; updatedAt: number; }
-export interface AgentRuntime { goal?: AgentGoal | null; plan?: AgentPlan; context?: ContextUsage; }
+export interface ChecklistStep { title: string; status: string; }
+export interface TaskChecklist { steps: ChecklistStep[]; focus?: string; elapsedSeconds?: number; }
+export interface AgentRuntime { checklist?: TaskChecklist; goal?: AgentGoal | null; plan?: AgentPlan; context?: ContextUsage; }
 export interface AgentCommand { name: string; description: string; }
 export interface AgentCommandBody { type: string; projectId: string; threadId: string; clientOperationId: string; action: string; argument: string; expectedGoalVersion?: string; }
 export interface PendingAgentCommand { body: AgentCommandBody; draft?: string; sourceDraftKey?: string; goalObjective?: string; }
